@@ -2,7 +2,7 @@
 
 set -e -o pipefail
 
-source /usr/local/lib/entrypoint.sh
+source /usr/lib/entrypoint.sh
 
 if [[ -n "${2}" ]] ; then
 	echo "usage: ${0} [<email>]"
