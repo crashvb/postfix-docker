@@ -11,7 +11,7 @@ fi
 
 email="${1:-root@localhost}"
 
-log "Sending test message to: ${email} ..."
+logger_info "Sending test message to: ${email} ..."
 tmp=$(echo "This is a test message from ${USER}@${HOSTNAME}, sent to ${email}, at $(date)" | sendmail "${email}")
 if [[ "$?" -ne "0" ]] ; then
 	echo "Unable to send test message!" >&2

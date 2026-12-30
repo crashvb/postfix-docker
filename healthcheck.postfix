@@ -2,7 +2,7 @@
 
 set -e -o pipefail
 
-log "Checking if $(basename "${0}") is healthy ..."
+logger_info "Checking if $(basename "${0}") is healthy ..."
 [[ $(pgrep --count --full /usr/lib/postfix/sbin/master) -gt 0 ]]
 
 # SMTP health checking (service must be enabled)

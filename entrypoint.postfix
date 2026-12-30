@@ -2,9 +2,11 @@
 
 set -e -o pipefail
 
+: "${EP_RUN:?}" "${POSTFIX_CONFIG:?}" "${POSTFIX_VMAIL:?}" "${POSTFIX_VNAME:?}"
+
 # Configure: postfix
 if [[ ! -e "${EP_RUN}" ]] ; then
-	log "Configuring $(basename "${0}") for first run ..."
+	logger_info "Configuring $(basename "${0}") for first run ..."
 
 	export POSTFIX_MAILNAME="${POSTFIX_MAILNAME:-${HOSTNAME}}"
 
@@ -17,27 +19,27 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 
 	# Volume initialization
 	if [[ ! -f "${POSTFIX_CONFIG}/main.cf" ]] ; then
-		log "Initializing data volume ..."
+		logger_info "Initializing data volume ..."
 		cp --no-clobber --recursive /usr/local/share/postfix/config/* "${POSTFIX_CONFIG}/"
 
-		log "Adapting configuration files ..."
-		log "	main.cf"
+		logger_info "Adapting configuration files ..."
+		logger_info "	main.cf"
 		postconf -c "${POSTFIX_CONFIG}" -e "myhostname = $(hostname --fqdn)"
 
 		# Note: mailname must be there first, or postconf will crash
 		if [[ -n "${POSTFIX_MAILNAME}" ]] ; then
-			log "	mailname"
+			logger_info "	mailname"
 			echo "${POSTFIX_MAILNAME}" > "${POSTFIX_CONFIG}/mailname"
 		fi
 
 		if [[ -n "${POSTFIX_ALIASES}" ]] ; then
-			log "	aliases"
+			logger_info "	aliases"
 			echo "${POSTFIX_ALIASES}" > "${POSTFIX_CONFIG}/aliases"
 			postalias "${POSTFIX_CONFIG}/aliases"
 		fi
 
 		if [[ -n "${POSTFIX_AUTH_PATH}" ]] ; then
-			log "	smtpd_sasl_*"
+			logger_info "	smtpd_sasl_*"
 			postconf -c "${POSTFIX_CONFIG}" -e \
 				"smtpd_sasl_auth_enable = yes" \
 				"smtpd_sasl_authenticated_header = yes" \
@@ -47,7 +49,7 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 		fi
 
 		if [[ -n "${POSTFIX_MYDESTINATION}" ]] ; then
-			log "	mydestination"
+			logger_info "	mydestination"
 			echo "${POSTFIX_MYDESTINATION}" > "${POSTFIX_CONFIG}/mydestination"
 		fi
 
@@ -59,7 +61,7 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 			tval="${!tvar}"
 			name="${var,,}"
 			name="${name#"postfix_"}"
-			log "	${name} [type=${tval}]"
+			logger_info "	${name} [type=${tval}]"
 			[[ "X${tval}" != "X" ]] && tval="${tval}:"
 			echo "${!var}" > "${POSTFIX_CONFIG}/${name}"
 			postconf -c "${POSTFIX_CONFIG}" -e "${name} = ${tval}${POSTFIX_CONFIG}/${name}"
@@ -68,10 +70,10 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 
 		sort --output="${POSTFIX_CONFIG}/main.cf" "${POSTFIX_CONFIG}/main.cf"
 
-		log "Applying ownership and permissions ..."
+		logger_info "Applying ownership and permissions ..."
 		find "${POSTFIX_CONFIG}" \( \! -user root -o \! -group root \) -exec chown root:root {} \;
 	else
-		log "Skipping data volume initialization ..."
+		logger_info "Skipping data volume initialization ..."
 	fi
 
 	find "${POSTFIX_VMAIL}" \( \! -user "${POSTFIX_VNAME}" -o \! -group "${POSTFIX_VNAME}" \) -exec chown "${POSTFIX_VNAME}:${POSTFIX_VNAME}" {} \;
